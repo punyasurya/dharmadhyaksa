@@ -27,3 +27,11 @@ export function ganti(target: Element, ...anak: Anak[]) {
   target.replaceChildren();
   tambah(target, anak);
 }
+
+/** Sisipkan SVG buatan kita sendiri (dari gambar.ts). Jangan dipakai untuk teks dari luar. */
+export function svg(markup: string, kelas = ""): HTMLElement {
+  const el = document.createElement("div");
+  el.className = `bingkai-svg ${kelas}`.trim();
+  el.innerHTML = markup;
+  return el;
+}

@@ -1,15 +1,19 @@
 /**
- * Frontend MVP (placeholder, tanpa aset final): pagi → sidang → putusan → malam.
+ * Frontend MVP bergrafik pixel-art: bilik sidang di atas, meja hakim di bawah.
+ * Alur: judul → pagi → sidang → putusan (cap kerajaan) → malam.
  */
 import type { Emosi, Hukuman, KitabHukum, PihakBenar, Putusan } from "../../shared/schema";
 import { api, GalatAPI, type RekapMalam, type TampilanSesi } from "./api";
-import { ganti, h } from "./dom";
+import { ganti, h, svg } from "./dom";
+import { adeganSVG, capSVG, ikonBuktiSVG, ikonKitabSVG, malamSVG, potretSVG, type HadirinAdegan, type RupaTokoh } from "./gambar";
 
 const KUNCI_SESI = "dharmadhyaksa.sesi";
 const MAKS_PERTANYAAN = 200;
 
 type Sidang = NonNullable<TampilanSesi["sidang"]>;
 type Layar = "judul" | "pagi" | "sidang" | "putusan" | "malam";
+
+const JURU_TULIS: RupaTokoh = { id: "mpu_kanwa", nama: "Mpu Kanwa", golongan: "juru_tulis" };
 
 const state = {
   layar: "judul" as Layar,
@@ -22,12 +26,14 @@ const state = {
   /** Pesan juru tulis sementara (penolakan, jawaban cadangan, galat). */
   bisikan: "",
   kitabTerbuka: false,
+  buktiTerbuka: "",
+  mengecap: false,
   putusan: { pihak_benar: "" as PihakBenar | "", hukuman: [] as Hukuman[], catatan: "" },
 };
 
 const akar = document.getElementById("app")!;
 
-// ─── Utilitas tampilan ───────────────────────────────────────────────────
+// ─── Utilitas ────────────────────────────────────────────────────────────
 
 const LABEL_PIHAK: Record<PihakBenar, string> = {
   penggugat: "Penggugat benar",
@@ -36,12 +42,21 @@ const LABEL_PIHAK: Record<PihakBenar, string> = {
   tidak_terbukti: "Tidak terbukti",
 };
 
-const LABEL_EMOSI: Record<Emosi, string> = { tenang: "tenang", gugup: "gugup", marah: "marah", sedih: "sedih" };
+const huruf = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
+const jeda = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+function semuaOrang(sidang: Sidang) {
+  return [...sidang.perkara.pihak, ...sidang.perkara.saksi];
+}
 
 function namaTokoh(sidang: Sidang | null, id: string): string {
   if (id === "kas") return "Kas kerajaan";
-  const t = sidang && [...sidang.perkara.pihak, ...sidang.perkara.saksi].find((x) => x.id === id);
-  return t?.nama ?? id;
+  return (sidang && semuaOrang(sidang).find((x) => x.id === id)?.nama) ?? id;
+}
+
+function emosiTerakhir(sidang: Sidang, id: string): Emosi {
+  for (let i = sidang.riwayat.length - 1; i >= 0; i--) if (sidang.riwayat[i]!.tokohId === id) return sidang.riwayat[i]!.emosi;
+  return "tenang";
 }
 
 function deskripsiHukuman(x: Hukuman, nama: (id: string) => string): string {
@@ -59,8 +74,6 @@ function deskripsiHukuman(x: Hukuman, nama: (id: string) => string): string {
   }
 }
 
-const huruf = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
-
 function statPanel(stat: TampilanSesi["stat"], sebelum?: TampilanSesi["stat"]) {
   const item = (label: string, nilai: number, awal?: number, satuan = "") => {
     const d = awal === undefined ? 0 : nilai - awal;
@@ -69,7 +82,7 @@ function statPanel(stat: TampilanSesi["stat"], sebelum?: TampilanSesi["stat"]) {
       { class: "stat" },
       h("span", { class: "stat-label" }, label),
       h("span", { class: "stat-nilai" }, `${nilai}${satuan}`),
-      awal !== undefined && d !== 0 ? h("span", { class: d > 0 ? "naik" : "turun" }, d > 0 ? `+${d}` : `${d}`) : null,
+      awal !== undefined && d !== 0 ? h("span", { class: d > 0 ? "naik" : "turun" }, d > 0 ? `▲ ${d}` : `▼ ${-d}`) : null,
     );
   };
   return h(
@@ -79,11 +92,6 @@ function statPanel(stat: TampilanSesi["stat"], sebelum?: TampilanSesi["stat"]) {
     item("Kas Kerajaan", stat.kas, sebelum?.kas, " tahil"),
     item("Restu Raja", stat.restu, sebelum?.restu),
   );
-}
-
-function dupaMeter(sisa: number, total: number) {
-  const batang = Array.from({ length: total }, (_, i) => h("span", { class: i < sisa ? "dupa-nyala" : "dupa-padam" }));
-  return h("div", { class: "dupa", title: `Sisa dupa: ${sisa}` }, h("span", { class: "dupa-label" }, `Dupa ${sisa}/${total}`), h("div", { class: "dupa-batang" }, batang));
 }
 
 async function jalankan(f: () => Promise<void>) {
@@ -101,13 +109,13 @@ async function jalankan(f: () => Promise<void>) {
     }
   } finally {
     state.sibuk = false;
+    state.mengecap = false;
     render();
   }
 }
 
 async function segarkanSesi() {
-  if (!state.sesi) return;
-  state.sesi = await api.sesi(state.sesi.sesiId);
+  if (state.sesi) state.sesi = await api.sesi(state.sesi.sesiId);
 }
 
 function aturSesi(s: TampilanSesi) {
@@ -116,7 +124,30 @@ function aturSesi(s: TampilanSesi) {
   const sidang = s.sidang;
   if (sidang && !sidang.perkara.pihak.some((p) => p.id === state.tokohDipilih) && !sidang.saksi_hadir.includes(state.tokohDipilih)) {
     state.tokohDipilih = sidang.perkara.pihak[0]?.id ?? "";
+    state.buktiTerbuka = "";
   }
+}
+
+type Gelembung = { nama: string; teks: string; kelas?: string } | null;
+
+/** Bilik: adegan pixel-art dengan papan nama dan gelembung kata. */
+function bilik(adegan: string, opsi: { papan?: Node | string; gelembung?: Gelembung; dupa?: string; onTokoh?: (id: string) => void }) {
+  const el = h(
+    "div",
+    { class: "bilik" },
+    h("div", { class: "adegan-pos" }, svg(adegan, "adegan-wadah"), opsi.dupa ? h("div", { class: "label-dupa" }, opsi.dupa) : null),
+    opsi.papan ? h("div", { class: "papan" }, opsi.papan) : null,
+    opsi.gelembung
+      ? h("div", { class: `gelembung ${opsi.gelembung.kelas ?? ""}` }, h("div", { class: "gelembung-nama" }, opsi.gelembung.nama), h("div", { class: "gelembung-teks" }, opsi.gelembung.teks))
+      : null,
+  );
+  if (opsi.onTokoh) {
+    el.addEventListener("click", (e) => {
+      const g = (e.target as Element).closest("[data-tokoh]");
+      if (g) opsi.onTokoh!(g.getAttribute("data-tokoh")!);
+    });
+  }
+  return el;
 }
 
 // ─── Layar: judul ────────────────────────────────────────────────────────
@@ -125,29 +156,38 @@ function layarJudul() {
   return h(
     "main",
     { class: "layar judul" },
-    h("p", { class: "seri" }, "Nusantara Raya · Seri 1: Majapahit"),
-    h("h1", {}, "Dharmadhyaksa"),
-    h("p", { class: "sub" }, "Hakim Kerajaan"),
+    bilik(adeganSVG({ waktu: "pagi", hadirin: [] }), {}),
     h(
-      "p",
-      { class: "pengantar" },
-      "Paduka adalah Dharmadhyaksa, hakim tertinggi di Balai Pengadilan dekat keraton. Hari ini rakyat datang membawa sengketa. Dengarkan, bertanyalah dengan cermat selagi dupa menyala, lalu jatuhkan putusan.",
+      "div",
+      { class: "meja" },
+      h(
+        "div",
+        { class: "kertas tengah-teks" },
+        h("p", { class: "seri" }, "Nusantara Raya · Seri 1: Majapahit"),
+        h("h1", {}, "Dharmadhyaksa"),
+        h("p", { class: "sub" }, "Hakim Kerajaan"),
+        h(
+          "p",
+          { class: "pengantar" },
+          "Paduka adalah Dharmadhyaksa, hakim tertinggi di Balai Pengadilan dekat keraton. Hari ini rakyat datang membawa sengketa. Dengarkan, bertanyalah dengan cermat selagi dupa menyala, lalu jatuhkan putusan.",
+        ),
+        h(
+          "button",
+          {
+            class: "utama",
+            disabled: state.sibuk,
+            onclick: () =>
+              jalankan(async () => {
+                aturSesi(await api.mulaiHari());
+                state.layar = "pagi";
+              }),
+          },
+          state.sibuk ? "Memanggil juru tulis…" : "Mulai hari pertama",
+        ),
+        h("p", { class: "catatan-kecil" }, "Fiksi yang terinspirasi sejarah Majapahit, bukan catatan sejarah."),
+        state.bisikan ? h("p", { class: "bisikan" }, state.bisikan) : null,
+      ),
     ),
-    h(
-      "button",
-      {
-        class: "utama",
-        disabled: state.sibuk,
-        onclick: () =>
-          jalankan(async () => {
-            aturSesi(await api.mulaiHari());
-            state.layar = "pagi";
-          }),
-      },
-      state.sibuk ? "Memanggil juru tulis…" : "Mulai hari pertama",
-    ),
-    h("p", { class: "catatan-kecil" }, "Fiksi yang terinspirasi sejarah Majapahit, bukan catatan sejarah."),
-    state.bisikan ? h("p", { class: "bisikan" }, state.bisikan) : null,
   );
 }
 
@@ -157,11 +197,23 @@ function layarPagi(s: TampilanSesi) {
   return h(
     "main",
     { class: "layar pagi" },
-    h("h2", {}, `Hari ke-${s.hari}: Laporan Pagi`),
-    h("p", { class: "juru-tulis" }, "Mpu Kanwa membungkuk: “Sugeng enjang, Gusti. Inilah perkara yang menanti Paduka hari ini.”"),
-    statPanel(s.stat),
-    h("ol", { class: "daftar-perkara" }, s.daftar_perkara.map((p) => h("li", {}, p.judul))),
-    h("button", { class: "utama", onclick: () => ((state.layar = "sidang"), render()) }, "Buka sidang"),
+    bilik(adeganSVG({ waktu: "pagi", pembicara: { rupa: JURU_TULIS, emosi: "tenang" }, hadirin: [] }), {
+      papan: `Hari ke-${s.hari}`,
+      gelembung: { nama: "Mpu Kanwa", teks: `Sugeng enjang, Gusti. Ada ${s.daftar_perkara.length} perkara yang menanti Paduka hari ini. Rakyat sudah berkumpul di halaman.` },
+    }),
+    h(
+      "div",
+      { class: "meja" },
+      h(
+        "div",
+        { class: "kertas" },
+        h("h2", {}, "Laporan Pagi"),
+        statPanel(s.stat),
+        h("h3", {}, "Perkara hari ini"),
+        h("ol", { class: "daftar-perkara" }, s.daftar_perkara.map((p) => h("li", {}, p.judul))),
+        h("button", { class: "utama", onclick: () => ((state.layar = "sidang"), render()) }, "Buka sidang"),
+      ),
+    ),
   );
 }
 
@@ -178,50 +230,38 @@ function saranPertanyaan(sidang: Sidang, tokohId: string): string[] {
   ];
 }
 
+function adeganSidang(sidang: Sidang, pembicaraId: string | null) {
+  const hadir = semuaOrang(sidang).filter((t) => "peran" in t || sidang.saksi_hadir.includes(t.id));
+  const rupa = (t: (typeof hadir)[number]): HadirinAdegan => ({ rupa: t, emosi: emosiTerakhir(sidang, t.id) });
+  const pembicara = pembicaraId ? hadir.find((t) => t.id === pembicaraId) : undefined;
+  return adeganSVG({
+    waktu: "siang",
+    pembicara: pembicara ? rupa(pembicara) : undefined,
+    hadirin: hadir.map(rupa),
+    dupa: { sisa: sidang.dupa, total: sidang.perkara.dupa },
+  });
+}
+
 function layarSidang(s: TampilanSesi, sidang: Sidang) {
   const p = sidang.perkara;
   const habis = sidang.dupa <= 0;
   const nama = (id: string) => namaTokoh(sidang, id);
-  const bisaDitanya = (id: string) => p.pihak.some((x) => x.id === id) || sidang.saksi_hadir.includes(id);
+  const hadir = (id: string) => p.pihak.some((x) => x.id === id) || sidang.saksi_hadir.includes(id);
+  const terakhir = sidang.riwayat.at(-1);
 
-  const kartuTokoh = (t: { id: string; nama: string; golongan: string; peran?: string; biaya_waktu?: number }) => {
-    const hadir = bisaDitanya(t.id);
-    const dipilih = state.tokohDipilih === t.id;
-    return h(
-      "div",
-      { class: `tokoh ${dipilih ? "dipilih" : ""} ${hadir ? "" : "belum-hadir"}` },
-      h("div", { class: "tokoh-nama" }, t.nama),
-      h("div", { class: "tokoh-peran" }, t.peran ?? "saksi", " · ", t.golongan),
-      hadir
-        ? h("button", { class: "kecil", disabled: dipilih, onclick: () => ((state.tokohDipilih = t.id), render()) }, dipilih ? "Sedang ditanya" : "Tanyai")
-        : h(
-            "button",
-            {
-              class: "kecil",
-              disabled: state.sibuk || sidang.dupa < (t.biaya_waktu ?? 2),
-              onclick: () =>
-                jalankan(async () => {
-                  await api.saksi(s.sesiId, t.id);
-                  await segarkanSesi();
-                  state.tokohDipilih = t.id;
-                }),
-            },
-            `Panggil (−${t.biaya_waktu} dupa)`,
-          ),
-    );
+  // Gelembung: jawaban terbaru dari tokoh yang sedang ditanya, atau ringkasan juru tulis di awal.
+  let gelembung: Gelembung = null;
+  if (state.sibuk && state.tokohDipilih) gelembung = { nama: nama(state.tokohDipilih), teks: "…", kelas: "menunggu" };
+  else if (state.bisikan) gelembung = { nama: "Mpu Kanwa berbisik", teks: state.bisikan, kelas: "bisikan" };
+  else if (terakhir && terakhir.tokohId === state.tokohDipilih) gelembung = { nama: nama(terakhir.tokohId), teks: terakhir.jawaban, kelas: `emosi-${terakhir.emosi}` };
+  else if (!terakhir) gelembung = { nama: "Mpu Kanwa", teks: p.ringkasan_juru_tulis, kelas: "juru-tulis" };
+
+  const pilihTokoh = (id: string) => {
+    if (!hadir(id) || state.tokohDipilih === id) return;
+    state.tokohDipilih = id;
+    state.bisikan = "";
+    render();
   };
-
-  const dialog = h(
-    "div",
-    { class: "dialog", id: "dialog" },
-    h("p", { class: "juru-tulis" }, h("strong", {}, "Mpu Kanwa: "), p.ringkasan_juru_tulis),
-    sidang.riwayat.map((b) => [
-      h("p", { class: "tanya" }, h("strong", {}, `Paduka kepada ${nama(b.tokohId)}: `), b.pertanyaan),
-      h("p", { class: `jawab emosi-${b.emosi}` }, h("strong", {}, `${nama(b.tokohId)} `), h("span", { class: "emosi" }, `(${LABEL_EMOSI[b.emosi]})`), ": ", b.jawaban),
-    ]),
-    state.sibuk && state.tokohDipilih ? h("p", { class: "menunggu" }, `${nama(state.tokohDipilih)} menimbang jawabannya…`) : null,
-    state.bisikan ? h("p", { class: "bisikan" }, state.bisikan) : null,
-  );
 
   const kirimTanya = (teks: string) =>
     jalankan(async () => {
@@ -231,10 +271,80 @@ function layarSidang(s: TampilanSesi, sidang: Sidang) {
         return;
       }
       state.draf = "";
-      if (r.cadangan) state.bisikan = `${nama(r.tokohId)} tampak bingung. (Dupa tidak berkurang.)`;
       await segarkanSesi();
+      if (r.cadangan) state.bisikan = `${nama(r.tokohId)} tampak bingung dan tak bisa menjawab. Dupa tidak berkurang.`;
     });
 
+  // Catatan juru tulis (transkrip) bergaya lontar
+  const catatan = h(
+    "div",
+    { class: "lontar-catatan", id: "dialog" },
+    h("div", { class: "baris-lontar juru-tulis" }, h("strong", {}, "Mpu Kanwa: "), p.ringkasan_juru_tulis),
+    sidang.riwayat.map((b) => [
+      h("div", { class: "baris-lontar tanya" }, h("strong", {}, `Paduka → ${nama(b.tokohId)}: `), b.pertanyaan),
+      h("div", { class: `baris-lontar jawab emosi-${b.emosi}` }, h("strong", {}, `${nama(b.tokohId)} `), h("span", { class: "emosi" }, `(${b.emosi})`), ": ", b.jawaban),
+    ]),
+  );
+
+  // Hadirin: token potret
+  const token = (t: { id: string; nama: string; golongan: RupaTokoh["golongan"]; peran?: string; biaya_waktu?: number }) => {
+    const ada = hadir(t.id);
+    const dipilih = state.tokohDipilih === t.id;
+    return h(
+      "button",
+      {
+        class: `token ${dipilih ? "dipilih" : ""} ${ada ? "" : "absen"}`,
+        title: ada ? `Tanyai ${t.nama}` : `Panggil ${t.nama} (−${t.biaya_waktu} dupa)`,
+        disabled: state.sibuk || (!ada && sidang.dupa < (t.biaya_waktu ?? 2)),
+        onclick: () =>
+          ada
+            ? pilihTokoh(t.id)
+            : jalankan(async () => {
+                await api.saksi(s.sesiId, t.id);
+                await segarkanSesi();
+                state.tokohDipilih = t.id;
+              }),
+      },
+      svg(potretSVG(t, ada ? emosiTerakhir(sidang, t.id) : "tenang"), "token-potret"),
+      h("span", { class: "token-nama" }, t.nama),
+      h("span", { class: "token-peran" }, ada ? (t.peran ?? "saksi") : `panggil −${t.biaya_waktu}`),
+    );
+  };
+
+  // Benda di meja: bukti dan Kitab Hukum
+  const benda = h(
+    "div",
+    { class: "benda-meja" },
+    p.bukti.map((b) => {
+      const dibuka = sidang.bukti_dibuka.some((x) => x.id === b.id);
+      return h(
+        "button",
+        {
+          class: `benda ${dibuka ? "dibuka" : ""} ${state.buktiTerbuka === b.id ? "dipilih" : ""}`,
+          title: dibuka ? b.nama : `Periksa ${b.nama} (−${b.biaya_waktu} dupa)`,
+          disabled: state.sibuk || (!dibuka && sidang.dupa < b.biaya_waktu),
+          onclick: () =>
+            dibuka
+              ? ((state.buktiTerbuka = state.buktiTerbuka === b.id ? "" : b.id), render())
+              : jalankan(async () => {
+                  await api.bukti(s.sesiId, b.id);
+                  await segarkanSesi();
+                  state.buktiTerbuka = b.id;
+                }),
+        },
+        svg(ikonBuktiSVG(b.nama), "benda-ikon"),
+        h("span", { class: "benda-nama" }, b.nama),
+        h("span", { class: "benda-biaya" }, dibuka ? "dibuka" : `periksa −${b.biaya_waktu}`),
+      );
+    }),
+    h("button", { class: "benda kitab", onclick: () => bukaKitab() }, svg(ikonKitabSVG(), "benda-ikon"), h("span", { class: "benda-nama" }, "Kitab Hukum"), h("span", { class: "benda-biaya" }, "gratis")),
+  );
+
+  const buktiDibaca = sidang.bukti_dibuka.find((b) => b.id === state.buktiTerbuka);
+  const kertasBukti = buktiDibaca ? h("div", { class: "kertas kertas-bukti" }, h("strong", {}, buktiDibaca.nama), h("p", {}, buktiDibaca.deskripsi)) : null;
+
+  // Panel bertanya
+  const penghitung = h("span", { class: "penghitung" }, `${state.draf.length}/${MAKS_PERTANYAAN}`);
   const input = h("textarea", {
     rows: 2,
     maxlength: MAKS_PERTANYAAN,
@@ -253,84 +363,42 @@ function layarSidang(s: TampilanSesi, sidang: Sidang) {
       }
     },
   });
-  const penghitung = h("span", { class: "penghitung" }, `${state.draf.length}/${MAKS_PERTANYAAN}`);
 
   const panelTanya = habis
-    ? h("div", { class: "panel-tanya habis" }, "Dupa telah habis. Paduka harus menjatuhkan putusan.")
+    ? h("div", { class: "panel-tanya habis" }, "Dupa telah padam. Paduka harus menjatuhkan putusan.")
     : h(
         "div",
         { class: "panel-tanya" },
-        h("label", {}, `Bertanya kepada ${nama(state.tokohDipilih)} (−1 dupa)`),
-        input,
-        h(
-          "div",
-          { class: "baris" },
-          penghitung,
-          h("button", { class: "utama", disabled: state.sibuk || !state.draf.trim(), onclick: () => kirimTanya(state.draf) }, "Tanya"),
-        ),
-        h(
-          "div",
-          { class: "saran" },
-          saranPertanyaan(sidang, state.tokohDipilih).map((q) => h("button", { class: "chip", disabled: state.sibuk, onclick: () => kirimTanya(q) }, q)),
-        ),
+        h("label", {}, `Bertanya kepada ${nama(state.tokohDipilih)} · 1 dupa`),
+        h("div", { class: "baris" }, input, h("button", { class: "utama", disabled: state.sibuk || !state.draf.trim(), onclick: () => kirimTanya(state.draf) }, "Tanya")),
+        penghitung,
+        h("div", { class: "saran" }, saranPertanyaan(sidang, state.tokohDipilih).map((q) => h("button", { class: "chip", disabled: state.sibuk, onclick: () => kirimTanya(q) }, q))),
       );
-
-  const panelBukti = h(
-    "div",
-    { class: "bukti-daftar" },
-    h("h3", {}, "Bukti"),
-    p.bukti.map((b) => {
-      const dibuka = sidang.bukti_dibuka.find((x) => x.id === b.id);
-      return h(
-        "div",
-        { class: "bukti" },
-        h("div", { class: "bukti-nama" }, b.nama),
-        dibuka
-          ? h("p", { class: "bukti-isi" }, dibuka.deskripsi)
-          : h(
-              "button",
-              {
-                class: "kecil",
-                disabled: state.sibuk || sidang.dupa < b.biaya_waktu,
-                onclick: () =>
-                  jalankan(async () => {
-                    await api.bukti(s.sesiId, b.id);
-                    await segarkanSesi();
-                  }),
-              },
-              `Periksa (−${b.biaya_waktu} dupa)`,
-            ),
-      );
-    }),
-  );
 
   return h(
     "main",
     { class: "layar sidang" },
-    h(
-      "header",
-      { class: "kepala-sidang" },
-      h("div", {}, h("div", { class: "nomor" }, `Perkara ${sidang.nomor} dari ${s.daftar_perkara.length}`), h("h2", {}, p.judul)),
-      dupaMeter(sidang.dupa, p.dupa),
-    ),
+    bilik(adeganSidang(sidang, state.tokohDipilih || null), {
+      papan: h("span", {}, h("span", { class: "papan-kecil" }, `Perkara ${sidang.nomor}/${s.daftar_perkara.length}`), p.judul),
+      dupa: `Dupa ${sidang.dupa}/${p.dupa}`,
+      gelembung,
+      onTokoh: pilihTokoh,
+    }),
     h(
       "div",
-      { class: "kolom" },
+      { class: "meja meja-sidang" },
+      h("section", { class: "meja-kiri" }, h("h3", {}, "Catatan juru tulis"), catatan),
       h(
-        "aside",
-        { class: "samping" },
-        h("h3", {}, "Para pihak"),
-        p.pihak.map(kartuTokoh),
-        p.saksi.length ? [h("h3", {}, "Saksi"), p.saksi.map(kartuTokoh)] : null,
-        panelBukti,
+        "section",
+        { class: "meja-kanan" },
+        h("h3", {}, "Hadirin"),
+        h("div", { class: "deret-token" }, p.pihak.map(token), p.saksi.map(token)),
+        h("h3", {}, "Di atas meja"),
+        benda,
+        kertasBukti,
       ),
-      h("section", { class: "tengah" }, dialog, panelTanya),
-    ),
-    h(
-      "footer",
-      { class: "kaki" },
-      h("button", { onclick: () => bukaKitab() }, "Kitab Hukum"),
-      h("button", { class: "utama", disabled: state.sibuk, onclick: () => bukaPutusan() }, "Jatuhkan putusan"),
+      h("section", { class: "meja-bawah" }, panelTanya),
+      h("section", { class: "meja-aksi" }, h("button", { class: "tombol-cap", disabled: state.sibuk, onclick: () => bukaPutusan() }, svg(capSVG(), "cap-kecil"), h("span", {}, "Jatuhkan putusan"))),
     ),
   );
 }
@@ -354,14 +422,11 @@ function modalKitab() {
     { class: "modal-latar", onclick: (e: Event) => e.target === e.currentTarget && ((state.kitabTerbuka = false), render()) },
     h(
       "div",
-      { class: "modal lontar" },
+      { class: "modal kitab-buka" },
       h("h2", {}, k?.nama ?? "Kitab Hukum"),
       h("p", { class: "catatan-kecil" }, "Membuka kitab tidak memakan dupa."),
-      babs.map((bab) => [
-        h("h3", {}, bab),
-        k!.pasal.filter((p) => p.bab === bab).map((p) => h("div", { class: "pasal" }, h("strong", {}, p.judul), h("p", {}, p.bunyi))),
-      ]),
-      h("button", { onclick: () => ((state.kitabTerbuka = false), render()) }, "Tutup"),
+      babs.map((bab) => [h("h3", {}, bab), k!.pasal.filter((p) => p.bab === bab).map((p) => h("div", { class: "pasal" }, h("strong", {}, p.judul), h("p", {}, p.bunyi)))]),
+      h("button", { onclick: () => ((state.kitabTerbuka = false), render()) }, "Tutup kitab"),
     ),
   );
 }
@@ -414,8 +479,7 @@ function layarPutusan(s: TampilanSesi, sidang: Sidang) {
         max: 999,
         value: nilai,
         onchange: (e: Event) => {
-          const v = Math.max(1, Math.round(Number((e.target as HTMLInputElement).value) || 1));
-          ubah(v);
+          ubah(Math.max(1, Math.round(Number((e.target as HTMLInputElement).value) || 1)));
           render();
         },
       }),
@@ -441,13 +505,7 @@ function layarPutusan(s: TampilanSesi, sidang: Sidang) {
         ),
       ),
       x.jenis === "ganti_rugi"
-        ? [
-            "dari",
-            pilihOrang(x.kepada, (v) => setel({ ...x, kepada: v }), true),
-            "kepada",
-            pilihOrang(x.penerima, (v) => setel({ ...x, penerima: v })),
-            angka(x.jumlah, (v) => setel({ ...x, jumlah: v }), "tahil"),
-          ]
+        ? ["dari", pilihOrang(x.kepada, (v) => setel({ ...x, kepada: v }), true), "kepada", pilihOrang(x.penerima, (v) => setel({ ...x, penerima: v })), angka(x.jumlah, (v) => setel({ ...x, jumlah: v }), "tahil")]
         : [
             "untuk",
             pilihOrang(x.kepada, (v) => setel({ ...x, kepada: v } as Hukuman)),
@@ -465,7 +523,9 @@ function layarPutusan(s: TampilanSesi, sidang: Sidang) {
       return render();
     }
     const putusan: Putusan = { pihak_benar: u.pihak_benar, hukuman: u.hukuman, catatan: u.catatan.trim() || undefined };
+    state.mengecap = true;
     jalankan(async () => {
+      await jeda(900);
       aturSesi(await api.putus(s.sesiId, putusan));
       state.draf = "";
       if (state.sesi!.fase === "malam") {
@@ -480,39 +540,52 @@ function layarPutusan(s: TampilanSesi, sidang: Sidang) {
   return h(
     "main",
     { class: "layar putusan" },
-    h("h2", {}, `Putusan: ${p.judul}`),
-    h("p", { class: "catatan-kecil" }, "Putusan bersifat tetap. Penilaiannya baru diketahui pada malam hari."),
-    h("h3", {}, "Siapa yang benar?"),
-    h(
-      "div",
-      { class: "pilihan-pihak" },
-      (Object.keys(LABEL_PIHAK) as PihakBenar[]).map((k) =>
-        h(
-          "label",
-          { class: `radio ${u.pihak_benar === k ? "dipilih" : ""}` },
-          h("input", { type: "radio", name: "pihak", value: k, checked: u.pihak_benar === k, onchange: () => ((u.pihak_benar = k), render()) }),
-          LABEL_PIHAK[k],
-          k === "penggugat" || k === "tergugat" ? h("span", { class: "catatan-kecil" }, ` (${p.pihak.find((x) => x.peran === k)?.nama})`) : null,
-        ),
-      ),
-    ),
-    h("h3", {}, "Hukuman"),
-    u.hukuman.length ? u.hukuman.map(barisHukuman) : h("p", { class: "catatan-kecil" }, "Belum ada hukuman. Pihak yang tidak dihukum dibebaskan."),
-    h("button", { class: "kecil", disabled: u.hukuman.length >= 8, onclick: () => (u.hukuman.push(hukumanBaru("denda", pertama, kedua)), render()) }, "+ Tambah hukuman"),
-    h("h3", {}, "Catatan putusan (opsional)"),
-    h("textarea", {
-      rows: 2,
-      maxlength: 500,
-      placeholder: "Dibacakan oleh juru tulis. Tidak memengaruhi penilaian.",
-      value: u.catatan,
-      oninput: (e: Event) => (u.catatan = (e.target as HTMLTextAreaElement).value),
+    bilik(adeganSidang(sidang, null), {
+      papan: h("span", {}, h("span", { class: "papan-kecil" }, "Putusan"), p.judul),
+      gelembung: { nama: "Mpu Kanwa", teks: "Seluruh balai menunggu titah Paduka.", kelas: "juru-tulis" },
     }),
-    state.bisikan ? h("p", { class: "bisikan" }, state.bisikan) : null,
     h(
       "div",
-      { class: "kaki" },
-      h("button", { onclick: () => ((state.layar = "sidang"), (state.bisikan = ""), render()) }, "Kembali ke sidang"),
-      h("button", { class: "utama cap", disabled: state.sibuk, onclick: kirim }, "Bubuhkan cap kerajaan"),
+      { class: "meja" },
+      h(
+        "div",
+        { class: "kertas surat-putusan" },
+        h("h2", {}, "Surat Putusan"),
+        h("p", { class: "catatan-kecil" }, "Putusan bersifat tetap. Penilaiannya baru diketahui pada malam hari."),
+        h("h3", {}, "Siapa yang benar?"),
+        h(
+          "div",
+          { class: "pilihan-pihak" },
+          (Object.keys(LABEL_PIHAK) as PihakBenar[]).map((k) =>
+            h(
+              "label",
+              { class: `radio ${u.pihak_benar === k ? "dipilih" : ""}` },
+              h("input", { type: "radio", name: "pihak", value: k, checked: u.pihak_benar === k, onchange: () => ((u.pihak_benar = k), render()) }),
+              LABEL_PIHAK[k],
+              k === "penggugat" || k === "tergugat" ? h("span", { class: "catatan-kecil" }, ` (${p.pihak.find((x) => x.peran === k)?.nama})`) : null,
+            ),
+          ),
+        ),
+        h("h3", {}, "Hukuman"),
+        u.hukuman.length ? u.hukuman.map(barisHukuman) : h("p", { class: "catatan-kecil" }, "Belum ada hukuman. Pihak yang tidak dihukum dibebaskan."),
+        h("button", { class: "kecil", disabled: u.hukuman.length >= 8, onclick: () => (u.hukuman.push(hukumanBaru("denda", pertama, kedua)), render()) }, "+ Tambah hukuman"),
+        h("h3", {}, "Catatan putusan (opsional)"),
+        h("textarea", {
+          rows: 2,
+          maxlength: 500,
+          placeholder: "Dibacakan oleh juru tulis. Tidak memengaruhi penilaian.",
+          value: u.catatan,
+          oninput: (e: Event) => (u.catatan = (e.target as HTMLTextAreaElement).value),
+        }),
+        state.bisikan ? h("p", { class: "bisikan" }, state.bisikan) : null,
+        h(
+          "div",
+          { class: "kaki" },
+          h("button", { disabled: state.sibuk, onclick: () => ((state.layar = "sidang"), (state.bisikan = ""), render()) }, "Kembali ke sidang"),
+          h("button", { class: "tombol-cap", disabled: state.sibuk, onclick: kirim }, svg(capSVG(), "cap-kecil"), h("span", {}, "Bubuhkan cap kerajaan")),
+        ),
+        state.mengecap ? svg(capSVG(), "cap-besar") : null,
+      ),
     ),
   );
 }
@@ -523,50 +596,55 @@ function layarMalam(r: RekapMalam) {
   return h(
     "main",
     { class: "layar malam" },
-    h("h2", {}, `Malam hari ke-${r.hari}: Rekap`),
-    h("p", { class: "juru-tulis" }, "Lampu minyak menyala. Mpu Kanwa membacakan kabar dari desa-desa."),
-    statPanel(r.stat_akhir, r.stat_awal),
-    r.perkara.map((p) => {
-      const nama = (id: string) => (id === "kas" ? "kas kerajaan" : (p.nama_tokoh[id] ?? id));
-      return h(
-        "article",
-        { class: "rekap-perkara" },
-        h("h3", {}, p.judul),
-        p.putusan && p.hasil
-          ? [
-              h(
-                "p",
-                {},
-                h("strong", {}, "Putusan Paduka: "),
-                LABEL_PIHAK[p.putusan.pihak_benar],
-                p.putusan.hukuman.length ? `; ${p.putusan.hukuman.map((x) => huruf(deskripsiHukuman(x, nama))).join("; ")}` : "; tanpa hukuman",
-              ),
-              h(
-                "div",
-                { class: "skor" },
-                h("span", {}, `Keadilan ${p.hasil.keadilan}`),
-                h("span", {}, `Kepatuhan hukum ${p.hasil.kepatuhan_hukum}`),
-              ),
-              h("ul", {}, p.hasil.catatan.map((c) => h("li", {}, c))),
-            ]
-          : null,
-        h("p", { class: "kebenaran" }, h("strong", {}, "Yang sebenarnya terjadi: "), p.kebenaran),
-        h("p", { class: "catatan-kecil" }, "Pasal terkait: ", p.pasal_terkait.map((x) => x.judul).join(", ")),
-      );
+    bilik(malamSVG(), {
+      papan: `Malam hari ke-${r.hari}`,
+      gelembung: { nama: "Mpu Kanwa", teks: "Lampu minyak sudah dinyalakan, Gusti. Inilah kabar dari desa-desa tentang putusan hari ini.", kelas: "juru-tulis" },
     }),
     h(
-      "button",
-      {
-        class: "utama",
-        onclick: () => {
-          localStorage.removeItem(KUNCI_SESI);
-          state.sesi = null;
-          state.rekap = null;
-          state.layar = "judul";
-          render();
-        },
-      },
-      "Main lagi",
+      "div",
+      { class: "meja" },
+      h("div", { class: "kertas" }, h("h2", {}, "Rekap Hari Ini"), statPanel(r.stat_akhir, r.stat_awal)),
+      r.perkara.map((p) => {
+        const nama = (id: string) => (id === "kas" ? "kas kerajaan" : (p.nama_tokoh[id] ?? id));
+        return h(
+          "article",
+          { class: "kertas rekap-perkara" },
+          h("h3", { class: "judul-rekap" }, p.judul),
+          p.putusan && p.hasil
+            ? [
+                h(
+                  "p",
+                  {},
+                  h("strong", {}, "Putusan Paduka: "),
+                  LABEL_PIHAK[p.putusan.pihak_benar],
+                  p.putusan.hukuman.length ? `; ${p.putusan.hukuman.map((x) => huruf(deskripsiHukuman(x, nama))).join("; ")}` : "; tanpa hukuman",
+                ),
+                h("div", { class: "skor" }, h("span", {}, `Keadilan ${p.hasil.keadilan}`), h("span", {}, `Kepatuhan hukum ${p.hasil.kepatuhan_hukum}`)),
+                h("ul", {}, p.hasil.catatan.map((c) => h("li", {}, c))),
+              ]
+            : null,
+          h("p", { class: "kebenaran" }, h("strong", {}, "Yang sebenarnya terjadi: "), p.kebenaran),
+          h("p", { class: "catatan-kecil" }, "Pasal terkait: ", p.pasal_terkait.map((x) => x.judul).join(", ")),
+        );
+      }),
+      h(
+        "div",
+        { class: "kertas tengah-teks" },
+        h(
+          "button",
+          {
+            class: "utama",
+            onclick: () => {
+              localStorage.removeItem(KUNCI_SESI);
+              state.sesi = null;
+              state.rekap = null;
+              state.layar = "judul";
+              render();
+            },
+          },
+          "Main lagi",
+        ),
+      ),
     ),
   );
 }
