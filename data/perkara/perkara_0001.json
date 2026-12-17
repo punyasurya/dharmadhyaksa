@@ -1,0 +1,98 @@
+{
+  "id": "perkara_0001",
+  "judul": "Kerbau Ki Bayan yang Hilang",
+  "kategori": "ternak",
+  "tingkat_kesulitan": 2,
+  "dupa": 8,
+  "ringkasan_juru_tulis": "Ampun Gusti. Ki Bayan, petani dari desa Kedaton, menuduh tetangganya Ki Sura mencuri kerbau betinanya pada malam purnama yang lalu. Ki Bayan melihat Ki Sura di dekat kandangnya sore hari sebelum kerbau itu hilang. Ki Sura menyangkal.",
+  "truth": {
+    "yang_benar": "tergugat",
+    "kejadian_sebenarnya": "Kerbau itu dijual oleh Jaka, anak Ki Bayan sendiri, kepada pedagang di pasar untuk membayar utang judi sabung ayam. Ki Sura datang sore itu hanya untuk mengembalikan cangkul pinjaman.",
+    "pelaku_sebenarnya": "jaka"
+  },
+  "law": {
+    "pasal_terkait": ["ternak_01", "fitnah_02"],
+    "putusan_ideal": {
+      "pihak_benar": "tergugat",
+      "hukuman": [
+        { "jenis": "denda", "kepada": "bayan", "jumlah": 2, "alasan": "tuduhan keliru (fitnah_02)" },
+        { "jenis": "ganti_rugi", "kepada": "jaka", "penerima": "bayan", "jumlah": 8, "alasan": "dua kali harga kerbau (ternak_01)" },
+        { "jenis": "denda", "kepada": "jaka", "jumlah": 4, "alasan": "denda pencurian ternak (ternak_01)" }
+      ]
+    }
+  },
+  "pihak": [
+    {
+      "id": "bayan",
+      "peran": "penggugat",
+      "nama": "Ki Bayan",
+      "golongan": "rakyat",
+      "kepribadian": "petani tua, keras kepala, sangat sayang pada kerbaunya, percaya penuh pada anaknya",
+      "cara_bicara": "polos, emosional, sering bersumpah demi dewa",
+      "yang_diketahui": [
+        "Kerbau betinanya hilang dari kandang pada malam purnama",
+        "Sore harinya ia melihat Ki Sura berdiri di dekat kandang",
+        "Jaka, anaknya, berkata semalaman tidur di rumah",
+        "Pagi harinya pintu kandang terbuka dan talinya tidak putus, seperti dilepas dengan tangan"
+      ],
+      "yang_tidak_diketahui": [
+        "Jaka punya utang judi sabung ayam",
+        "Jaka yang menjual kerbau itu",
+        "Ki Sura datang untuk mengembalikan cangkul"
+      ]
+    },
+    {
+      "id": "sura",
+      "peran": "tergugat",
+      "nama": "Ki Sura",
+      "golongan": "rakyat",
+      "kepribadian": "pendiam, gugup di depan pejabat, jujur tetapi penakut",
+      "cara_bicara": "terbata-bata, merendah, banyak meminta ampun",
+      "yang_diketahui": [
+        "Sore itu ia ke halaman Ki Bayan untuk mengembalikan cangkul yang ia pinjam tiga hari sebelumnya",
+        "Ia menyandarkan cangkul di halaman karena rumah sepi, lalu pulang",
+        "Malam purnama itu ia tidur di rumah bersama istri dan anak-anaknya",
+        "Ia pernah melihat Jaka berkumpul dengan para penyabung ayam di pinggir pasar"
+      ],
+      "kebohongan": [
+        { "id": "boh_1", "isi": "Mengaku tidak pergi ke rumah Ki Bayan sama sekali hari itu", "alasan": "takut kedatangannya dijadikan bukti bahwa ia pencurinya" }
+      ],
+      "pecah_jika": ["boh_1 dikontradiksikan dengan bukti_1", "boh_1 dikontradiksikan dengan bayan"]
+    }
+  ],
+  "saksi": [
+    {
+      "id": "jaka",
+      "nama": "Jaka",
+      "golongan": "rakyat",
+      "biaya_waktu": 2,
+      "kepribadian": "pemuda gelisah, sayang pada ayahnya tetapi terjerat utang dan malu",
+      "cara_bicara": "cepat, mengelak, sering menyela dengan 'sungguh, Gusti'",
+      "yang_diketahui": [
+        "Ia melepas kerbau dari kandang lewat tengah malam",
+        "Pagi setelah purnama ia menjual kerbau itu kepada pedagang ternak di pasar",
+        "Uangnya ia pakai membayar utang sabung ayam",
+        "Ia melihat cangkul ayahnya tersandar di halaman, tanda ada yang mengembalikannya"
+      ],
+      "kebohongan": [
+        { "id": "boh_2", "isi": "Mengaku tidur di rumah semalaman dan tidak tahu apa-apa", "alasan": "menutupi perbuatannya dan takut pada ayahnya" }
+      ],
+      "pecah_jika": ["boh_2 dikontradiksikan dengan bukti_2"]
+    }
+  ],
+  "bukti": [
+    {
+      "id": "bukti_1",
+      "nama": "Cangkul di halaman Ki Bayan",
+      "biaya_waktu": 1,
+      "deskripsi": "Cangkul milik Ki Bayan, bersih dan tersandar rapi di dinding halaman. Ki Bayan meminjamkannya kepada Ki Sura beberapa hari sebelumnya."
+    },
+    {
+      "id": "bukti_2",
+      "nama": "Kesaksian pedagang ternak di pasar",
+      "biaya_waktu": 1,
+      "deskripsi": "Pedagang ternak di pasar Trowulan ingat membeli seekor kerbau betina pagi setelah purnama dari seorang pemuda kurus bertahi lalat di pipi. Pemuda itu tergesa-gesa dan menerima harga rendah."
+    }
+  ],
+  "dampak_politik": { "bangsawan": 0, "pedagang": 0, "pendeta": 0 }
+}
