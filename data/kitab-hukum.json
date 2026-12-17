@@ -1,0 +1,66 @@
+{
+  "nama": "Kitab Hukum Kerajaan",
+  "satuan_uang": "tahil",
+  "pasal": [
+    {
+      "id": "ternak_01",
+      "bab": "Ternak",
+      "judul": "Pencurian ternak",
+      "bunyi": "Barang siapa mencuri kerbau, sapi, atau kambing milik orang lain, ia wajib mengganti dua kali lipat harga ternak itu kepada pemiliknya, dan membayar denda kepada kerajaan sebesar harga ternak itu. Harga seekor kerbau dewasa ditetapkan empat tahil."
+    },
+    {
+      "id": "fitnah_01",
+      "bab": "Tuduhan",
+      "judul": "Fitnah dengan niat jahat",
+      "bunyi": "Barang siapa menuduh orang lain di hadapan pengadilan padahal ia tahu tuduhan itu dusta, ia didenda sepuluh tahil kepada kerajaan."
+    },
+    {
+      "id": "fitnah_02",
+      "bab": "Tuduhan",
+      "judul": "Tuduhan keliru",
+      "bunyi": "Barang siapa menuduh orang lain dengan sungguh-sungguh, tetapi tuduhannya ternyata keliru, ia didenda dua tahil kepada kerajaan sebagai pengganti malu orang yang dituduh."
+    },
+    {
+      "id": "batas_01",
+      "bab": "Sawah dan Batas",
+      "judul": "Kekuatan tanda batas",
+      "bunyi": "Tanda batas sawah berupa batu bertulis lebih kuat daripada kesaksian lisan, kecuali terbukti bahwa tanda itu telah dipindahkan."
+    },
+    {
+      "id": "batas_02",
+      "bab": "Sawah dan Batas",
+      "judul": "Memindahkan tanda batas",
+      "bunyi": "Barang siapa memindahkan tanda batas sawah, ia didenda sepuluh tahil kepada kerajaan dan menjalani kerja paksa tiga puluh hari pada saluran air kerajaan. Batas dikembalikan ke tempat semula."
+    },
+    {
+      "id": "batas_03",
+      "bab": "Sawah dan Batas",
+      "judul": "Perintah atasan",
+      "bunyi": "Hamba yang berbuat atas perintah tuannya tetap menanggung hukumannya sendiri. Tuannya diadili dalam perkara tersendiri."
+    },
+    {
+      "id": "utang_01",
+      "bab": "Utang-piutang",
+      "judul": "Utang yang tak terbayar",
+      "bunyi": "Utang yang tertulis dan sah wajib dibayar. Jika tak mampu, utang dapat ditebus dengan kerja kepada pemberi utang, satu hari kerja untuk setiap seperempat tahil."
+    },
+    {
+      "id": "utang_02",
+      "bab": "Utang-piutang",
+      "judul": "Utang orang yang meninggal",
+      "bunyi": "Anak dan istri tidak menanggung utang orang yang meninggal, kecuali utang itu tertulis atas nama keluarganya."
+    },
+    {
+      "id": "palsu_01",
+      "bab": "Surat dan Lontar",
+      "judul": "Memalsukan lontar",
+      "bunyi": "Barang siapa mengubah isi lontar perjanjian demi keuntungannya, ia kehilangan hak atas bagian yang dipalsukan dan didenda sebesar bagian itu kepada kerajaan."
+    },
+    {
+      "id": "bangsawan_01",
+      "bab": "Golongan",
+      "judul": "Kewajiban para bangsawan",
+      "bunyi": "Rakai, demang, dan bangsawan lain yang bersalah didenda dua kali lipat dari rakyat biasa untuk kesalahan yang sama, sebab mereka seharusnya menjadi teladan."
+    }
+  ]
+}

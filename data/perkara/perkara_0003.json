@@ -1,0 +1,94 @@
+{
+  "id": "perkara_0003",
+  "judul": "Lontar Utang Mbok Darmi",
+  "kategori": "utang",
+  "tingkat_kesulitan": 3,
+  "dupa": 9,
+  "ringkasan_juru_tulis": "Ampun Gusti. Juragan Wiryo, pedagang beras di pasar, menagih utang tiga puluh tahil kepada Mbok Darmi, janda mendiang Ki Darma. Juragan Wiryo membawa lontar perjanjian bercap. Mbok Darmi berkata suaminya sudah membayar sebagian besar sebelum meninggal, tetapi ia tidak punya bukti.",
+  "truth": {
+    "yang_benar": "tergugat",
+    "kejadian_sebenarnya": "Ki Darma meminjam sepuluh tahil dengan bunga dua tahil, jadi utangnya dua belas tahil. Sebelum meninggal ia sudah membayar delapan tahil di pasar, disaksikan Nyai Sekar, dan menerima tanda terima bercap Juragan Wiryo. Setelah Ki Darma meninggal, Juragan Wiryo mengerik angka di lontar dan mengubah 'dua belas' menjadi 'tiga puluh'. Sisa utang yang sah hanya empat tahil.",
+    "pelaku_sebenarnya": "wiryo"
+  },
+  "law": {
+    "pasal_terkait": ["utang_01", "utang_02", "palsu_01"],
+    "putusan_ideal": {
+      "pihak_benar": "tergugat",
+      "hukuman": [
+        { "jenis": "denda", "kepada": "wiryo", "jumlah": 18, "alasan": "memalsukan lontar, sebesar bagian yang dipalsukan (palsu_01)" },
+        { "jenis": "ganti_rugi", "kepada": "darmi", "penerima": "wiryo", "jumlah": 4, "alasan": "sisa utang sah yang tertulis atas nama keluarga (utang_01, utang_02)" }
+      ]
+    }
+  },
+  "pihak": [
+    {
+      "id": "wiryo",
+      "peran": "penggugat",
+      "nama": "Juragan Wiryo",
+      "golongan": "pedagang",
+      "kepribadian": "pedagang beras yang ramah di luar, licin, dan pandai memutar kata",
+      "cara_bicara": "halus, banyak memuji Paduka, suka menyebut kerugian dagangnya",
+      "yang_diketahui": [
+        "Ki Darma meminjam sepuluh tahil dengan bunga dua tahil, tertulis atas nama Ki Darma sekeluarga",
+        "Ki Darma sudah membayar delapan tahil di pasar dan ia memberi tanda terima bercap",
+        "Ia mengerik dan mengubah angka di lontar setelah Ki Darma meninggal",
+        "Dagangannya sedang merugi karena musim kering"
+      ],
+      "kebohongan": [
+        { "id": "boh_1", "isi": "Mengaku Ki Darma belum membayar sepeser pun", "alasan": "agar bisa menagih seluruh jumlah palsu" },
+        { "id": "boh_2", "isi": "Mengaku lontar tidak pernah diubah dan angkanya sejak awal tiga puluh tahil", "alasan": "menutupi pemalsuan" }
+      ],
+      "pecah_jika": ["boh_1 dikontradiksikan dengan bukti_2", "boh_1 dikontradiksikan dengan sekar", "boh_2 dikontradiksikan dengan bukti_1"]
+    },
+    {
+      "id": "darmi",
+      "peran": "tergugat",
+      "nama": "Mbok Darmi",
+      "golongan": "rakyat",
+      "kepribadian": "janda petani yang tabah, masih berduka, takut kehilangan rumahnya",
+      "cara_bicara": "lirih, sopan, kadang terisak, banyak berkata 'nuwun sewu, Gusti'",
+      "yang_diketahui": [
+        "Suaminya pernah berkata utangnya kepada Juragan Wiryo 'tinggal sedikit lagi'",
+        "Suaminya menyimpan barang berharga di dalam kendi di bawah balai-balai",
+        "Ia tidak bisa membaca lontar",
+        "Ia hanya punya sedikit simpanan, kira-kira lima tahil"
+      ],
+      "yang_tidak_diketahui": [
+        "Isi kendi suaminya, karena belum pernah ia buka sejak suaminya meninggal",
+        "Jumlah pasti yang sudah dibayar suaminya"
+      ]
+    }
+  ],
+  "saksi": [
+    {
+      "id": "sekar",
+      "nama": "Nyai Sekar",
+      "golongan": "pedagang",
+      "biaya_waktu": 2,
+      "kepribadian": "pedagang kain yang cerewet, jujur, dan tahu semua gosip pasar",
+      "cara_bicara": "cepat, bersemangat, suka melantur ke gosip lalu kembali ke pokok",
+      "yang_diketahui": [
+        "Ia melihat Ki Darma menyerahkan kantong uang kepada Juragan Wiryo di pasar sebelum musim tanam",
+        "Ia mendengar Ki Darma berkata 'ini delapan tahil, Juragan, sisanya sehabis panen'",
+        "Ia melihat Juragan Wiryo memberi selembar lontar kecil bercap kepada Ki Darma",
+        "Gosip pasar: dagangan Juragan Wiryo sedang merugi"
+      ],
+      "yang_tidak_diketahui": ["Bahwa lontar perjanjian telah diubah"]
+    }
+  ],
+  "bukti": [
+    {
+      "id": "bukti_1",
+      "nama": "Lontar perjanjian utang",
+      "biaya_waktu": 1,
+      "deskripsi": "Lontar bercap Juragan Wiryo atas nama 'Ki Darma sekeluarga'. Tertulis utang 'tiga puluh tahil'. Goresan pada kata bilangan itu lebih dalam dan lebih baru daripada tulisan lain, dan serat lontar di sekitarnya tipis bekas dikerik."
+    },
+    {
+      "id": "bukti_2",
+      "nama": "Isi kendi Ki Darma",
+      "biaya_waktu": 2,
+      "deskripsi": "Di dalam kendi di bawah balai-balai rumah Mbok Darmi ada sehelai lontar kecil bercap Juragan Wiryo: 'Telah diterima dari Ki Darma delapan tahil.'"
+    }
+  ],
+  "dampak_politik": { "bangsawan": 0, "pedagang": 3, "pendeta": 0 }
+}

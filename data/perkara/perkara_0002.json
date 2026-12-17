@@ -1,0 +1,104 @@
+{
+  "id": "perkara_0002",
+  "judul": "Batu Batas di Sawah Tepi Kali",
+  "kategori": "sawah",
+  "tingkat_kesulitan": 3,
+  "dupa": 9,
+  "ringkasan_juru_tulis": "Ampun Gusti. Ki Wanayasa menggugat Ki Pager atas sepetak sawah di tepi kali. Ki Wanayasa bersumpah batas sawahnya sejak zaman kakeknya ada di dekat pohon randu. Ki Pager menunjuk batu batas bertulis yang kini berdiri jauh dari pohon itu. Menurut Kitab Hukum, batu bertulis lebih kuat daripada kesaksian lisan.",
+  "truth": {
+    "yang_benar": "penggugat",
+    "kejadian_sebenarnya": "Dua bulan lalu, Bango, hamba Ki Demang Wirasaba, memindahkan batu batas lima depa ke arah sawah Ki Wanayasa pada malam hari atas perintah tuannya. Sawah yang digarap Ki Pager adalah milik Ki Demang. Ki Pager baru dua musim menggarapnya dan tidak tahu batu itu pernah dipindah.",
+    "pelaku_sebenarnya": "bango",
+    "putusan_adil": {
+      "pihak_benar": "penggugat",
+      "hukuman": [
+        { "jenis": "kerja_paksa", "kepada": "bango", "hari": 10, "alasan": "ia hanya menjalankan perintah tuannya" }
+      ]
+    }
+  },
+  "law": {
+    "pasal_terkait": ["batas_01", "batas_02", "batas_03"],
+    "putusan_ideal": {
+      "pihak_benar": "penggugat",
+      "hukuman": [
+        { "jenis": "denda", "kepada": "bango", "jumlah": 10, "alasan": "memindahkan tanda batas (batas_02)" },
+        { "jenis": "kerja_paksa", "kepada": "bango", "hari": 30, "alasan": "memindahkan tanda batas (batas_02, batas_03)" }
+      ]
+    }
+  },
+  "pihak": [
+    {
+      "id": "wanayasa",
+      "peran": "penggugat",
+      "nama": "Ki Wanayasa",
+      "golongan": "rakyat",
+      "kepribadian": "petani setengah baya, sabar tetapi putus asa karena panennya berkurang",
+      "cara_bicara": "pelan, penuh hormat, sering menyebut leluhurnya",
+      "yang_diketahui": [
+        "Sejak zaman kakeknya batas sawahnya kira-kira lima depa dari pohon randu di tepi kali",
+        "Dua bulan lalu ia mendapati batu batas sudah berdiri sepuluh depa dari pohon randu",
+        "Malam sebelum ia mendapati itu, anjingnya menggonggong lama ke arah sawah",
+        "Desa punya lontar sima yang mencatat batas sawah, disimpan di balai desa"
+      ],
+      "yang_tidak_diketahui": [
+        "Siapa yang memindahkan batu itu",
+        "Bahwa sawah Ki Pager sebenarnya milik Ki Demang"
+      ]
+    },
+    {
+      "id": "pager",
+      "peran": "tergugat",
+      "nama": "Ki Pager",
+      "golongan": "rakyat",
+      "kepribadian": "petani muda, lugu, merasa dirinya benar karena berpegang pada batu bertulis",
+      "cara_bicara": "lugas, agak keras kepala, selalu kembali ke 'batunya ada di situ, Gusti'",
+      "yang_diketahui": [
+        "Ia baru dua musim menggarap sawah itu",
+        "Sawah itu milik Ki Demang Wirasaba, ia hanya penggarap dengan bagi hasil",
+        "Ketika ia mulai menggarap, Ki Demang menunjuk batu bertulis itu sebagai batas",
+        "Ia pernah melihat Bango, hamba Ki Demang, membawa linggis ke arah sawah menjelang senja"
+      ],
+      "yang_tidak_diketahui": ["Bahwa batu itu pernah dipindahkan"],
+      "kebohongan": [
+        { "id": "boh_1", "isi": "Mengaku sawah itu miliknya sendiri, warisan dari pamannya", "alasan": "malu mengaku hanya penggarap dan takut kehilangan garapannya bila Ki Demang terseret" }
+      ],
+      "pecah_jika": ["boh_1 dikontradiksikan dengan bango"]
+    }
+  ],
+  "saksi": [
+    {
+      "id": "bango",
+      "nama": "Bango",
+      "golongan": "rakyat",
+      "afiliasi": "bangsawan",
+      "biaya_waktu": 2,
+      "kepribadian": "hamba setia yang bertubuh besar, takut pada tuannya lebih daripada pada pengadilan",
+      "cara_bicara": "pendek-pendek, menunduk, menyebut tuannya dengan sangat hormat",
+      "yang_diketahui": [
+        "Ia memindahkan batu batas pada suatu malam dua bulan lalu dengan linggis",
+        "Ki Demang Wirasaba yang memerintahkannya",
+        "Sawah yang digarap Ki Pager adalah milik Ki Demang"
+      ],
+      "kebohongan": [
+        { "id": "boh_2", "isi": "Mengaku tidak pernah pergi ke sawah tepi kali pada malam hari", "alasan": "takut dihukum dan takut pada Ki Demang" },
+        { "id": "boh_3", "isi": "Jika terdesak mengaku memindahkan batu atas kemauan sendiri", "alasan": "melindungi tuannya" }
+      ],
+      "pecah_jika": ["boh_2 dikontradiksikan dengan bukti_1", "boh_2 dikontradiksikan dengan pager"]
+    }
+  ],
+  "bukti": [
+    {
+      "id": "bukti_1",
+      "nama": "Batu batas bertulis",
+      "biaya_waktu": 1,
+      "deskripsi": "Batu andesit setinggi lutut dengan tulisan nama desa. Tanah di sekeliling kakinya masih gembur dan berwarna lebih gelap. Lumut hanya tumbuh di bagian atas, sedangkan bagian yang tadinya terpendam masih bersih. Ada bekas goresan logam di sisinya."
+    },
+    {
+      "id": "bukti_2",
+      "nama": "Lontar sima desa",
+      "biaya_waktu": 2,
+      "deskripsi": "Lontar di balai desa mencatat batas sawah Ki Wanayasa: 'lima depa dari pohon randu di tepi kali, ke arah matahari terbit'. Batu batas sekarang berdiri sepuluh depa dari pohon randu."
+    }
+  ],
+  "dampak_politik": { "bangsawan": 6, "pedagang": 0, "pendeta": 0 }
+}
