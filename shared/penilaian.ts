@@ -136,7 +136,7 @@ export function nilaiPutusan(perkara: Perkara, putusan: Putusan): HasilPenilaian
 
   // Catatan untuk rekap malam
   if (pAdil === 1) catatan.push("Paduka memenangkan pihak yang memang benar.");
-  else catatan.push(`Kebenarannya: ${labelPihak(adil.pihak_benar)}. ${perkara.truth.kejadian_sebenarnya}`);
+  else catatan.push(`Putusan keliru. Seharusnya: ${labelPihak(adil.pihak_benar)}.`);
   for (const id of takBersalah) catatan.push(`${nama(id)} dihukum padahal tidak bersalah.`);
   for (const h of hAdil.kurang) {
     if (!takBersalah.includes(h.kepada)) catatan.push(`Belum dijatuhkan: ${deskripsiHukuman(h, nama)}.`);

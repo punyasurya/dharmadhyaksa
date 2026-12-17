@@ -13,7 +13,10 @@
     "test:watch": "vitest",
     "validasi": "tsx scripts/validasi-perkara.ts",
     "dev": "tsx watch --env-file-if-exists=.env server/index.ts",
-    "start": "tsx --env-file-if-exists=.env server/index.ts"
+    "start": "tsx --env-file-if-exists=.env server/index.ts",
+    "build:web": "esbuild web/src/main.ts --bundle --format=esm --target=es2020 --minify --sourcemap --outfile=web/public/app.js",
+    "dev:web": "esbuild web/src/main.ts --bundle --format=esm --target=es2020 --sourcemap --outfile=web/public/app.js --watch",
+    "build": "npm run build:web"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.13",
@@ -22,6 +25,7 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
     "tsx": "^4.23.16",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"
