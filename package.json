@@ -11,9 +11,13 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "validasi": "tsx scripts/validasi-perkara.ts"
+    "validasi": "tsx scripts/validasi-perkara.ts",
+    "dev": "tsx watch --env-file-if-exists=.env server/index.ts",
+    "start": "tsx --env-file-if-exists=.env server/index.ts"
   },
   "dependencies": {
+    "@hono/node-server": "^2.1.13",
+    "hono": "^5.0.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {
