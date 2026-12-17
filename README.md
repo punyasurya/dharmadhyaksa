@@ -6,7 +6,7 @@ Game ini fiksi yang terinspirasi sejarah Majapahit, bukan simulasi sejarah yang 
 
 ## Status
 
-MVP langkah 1 dari 4: data dan aturan, belum ada server, UI, atau AI.
+MVP langkah 2 dari 4: data, aturan, dan backend sidang. Belum ada UI.
 
 | Folder | Isi |
 |---|---|
@@ -14,6 +14,11 @@ MVP langkah 1 dari 4: data dan aturan, belum ada server, UI, atau AI.
 | `shared/penilaian.ts` | Penilaian putusan (keadilan, kepatuhan hukum, dampak politik) dan perubahan statistik. Kode murni, tanpa AI |
 | `shared/validasi.ts` | Pemeriksaan silang data perkara (rujukan tokoh, bukti, pasal, kebohongan) |
 | `server/data.ts` | Memuat Kitab Hukum dan perkara dari `data/` |
+| `server/app.ts` | Endpoint Hono (lihat di bawah) |
+| `server/llm.ts`, `server/llm-mock.ts` | `LLMClient`: adapter OpenAI-compatible (enrai) dan LLM tiruan |
+| `server/prompt.ts`, `server/roleplay.ts` | Prompt roleplay, validasi JSON, coba ulang, jawaban cadangan |
+| `server/penjaga.ts` | Batas 200 aksara, saringan prompt injection, deteksi jawaban keluar peran |
+| `server/sesi.ts` | Sesi di memori dan tampilan sesi yang aman untuk client |
 | `data/kitab-hukum.json` | 10 pasal fiksi |
 | `data/perkara/` | 3 perkara tulisan tangan |
 
@@ -24,7 +29,26 @@ npm install
 npm test           # unit test penilaian dan data
 npm run validasi   # periksa semua perkara di data/
 npm run typecheck
+npm run dev        # server di http://localhost:8787
 ```
+
+Tanpa `ENRAI_API_KEY`, server memakai LLM tiruan yang menjawab dari kartu peran. Untuk memakai enrai, salin `.env.example` ke `.env`, isi `ENRAI_API_KEY`. `npm run dev` dan `npm start` membaca `.env` otomatis; di VPS bisa juga lewat env PM2. API key hanya dibaca server.
+
+## Endpoint
+
+| Metode | Jalur | Isi |
+|---|---|---|
+| POST | `/api/hari/mulai` | Buat sesi dan hari baru |
+| GET | `/api/sesi/:id` | State sesi (tanpa kebenaran) |
+| POST | `/api/sidang/tanya` | `{sesiId, tokohId, pertanyaan}` → jawaban, 1 dupa |
+| POST | `/api/sidang/saksi` | `{sesiId, saksiId}` → hadirkan saksi |
+| POST | `/api/sidang/bukti` | `{sesiId, buktiId}` → isi bukti |
+| POST | `/api/sidang/putus` | `{sesiId, putusan}` → lanjut ke perkara berikutnya; nilai dirahasiakan |
+| GET | `/api/malam/:id` | Rekap: penilaian dan kebenaran tiap perkara |
+| GET | `/api/kitab` | Pasal Kitab Hukum |
+| GET | `/api/kesehatan` | Status server |
+
+Pertanyaan yang ditolak penjaga dan jawaban cadangan (LLM gagal dua kali) tidak memakan dupa.
 
 ## Menulis perkara baru
 
