@@ -3,3 +3,5 @@ dist/
 .env
 *.log
 coverage/
+web/public/app.js
+web/public/app.js.map

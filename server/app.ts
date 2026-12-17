@@ -173,6 +173,7 @@ export function rekapMalam(sesi: Sesi, kitab: KitabHukum) {
     perkara: sesi.perkara.map(({ perkara: p, putusan, hasil }) => ({
       id: p.id,
       judul: p.judul,
+      nama_tokoh: Object.fromEntries(semuaTokoh(p).map((t) => [t.id, t.nama])),
       putusan,
       hasil,
       kebenaran: p.truth.kejadian_sebenarnya,

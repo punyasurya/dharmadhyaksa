@@ -232,12 +232,6 @@ export function semuaTokoh(p: Perkara): (Pihak | Saksi)[] {
 
 /** Versi perkara yang aman dikirim ke client saat sidang berjalan. */
 export function perkaraUntukClient(p: Perkara) {
-  const tokohPublik = <T extends Pihak | Saksi>(t: T) => ({
-    id: t.id,
-    nama: t.nama,
-    golongan: t.golongan,
-    ...("peran" in t ? { peran: t.peran } : { biaya_waktu: t.biaya_waktu }),
-  });
   return {
     id: p.id,
     judul: p.judul,
@@ -245,8 +239,8 @@ export function perkaraUntukClient(p: Perkara) {
     tingkat_kesulitan: p.tingkat_kesulitan,
     ringkasan_juru_tulis: p.ringkasan_juru_tulis,
     dupa: p.dupa,
-    pihak: p.pihak.map(tokohPublik),
-    saksi: p.saksi.map(tokohPublik),
+    pihak: p.pihak.map((t) => ({ id: t.id, nama: t.nama, golongan: t.golongan, peran: t.peran })),
+    saksi: p.saksi.map((t) => ({ id: t.id, nama: t.nama, golongan: t.golongan, biaya_waktu: t.biaya_waktu })),
     // Isi bukti baru dibuka setelah pemain membayar waktunya.
     bukti: p.bukti.map((b) => ({ id: b.id, nama: b.nama, biaya_waktu: b.biaya_waktu })),
   };

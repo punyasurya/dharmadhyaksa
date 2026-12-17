@@ -6,7 +6,7 @@ Game ini fiksi yang terinspirasi sejarah Majapahit, bukan simulasi sejarah yang 
 
 ## Status
 
-MVP langkah 2 dari 4: data, aturan, dan backend sidang. Belum ada UI.
+MVP langkah 3 dari 4: data, aturan, backend sidang, dan frontend placeholder. Satu hari (3 perkara) bisa dimainkan di browser.
 
 | Folder | Isi |
 |---|---|
@@ -18,6 +18,7 @@ MVP langkah 2 dari 4: data, aturan, dan backend sidang. Belum ada UI.
 | `server/llm.ts`, `server/llm-mock.ts` | `LLMClient`: adapter OpenAI-compatible (enrai) dan LLM tiruan |
 | `server/prompt.ts`, `server/roleplay.ts` | Prompt roleplay, validasi JSON, coba ulang, jawaban cadangan |
 | `server/penjaga.ts` | Batas 200 aksara, saringan prompt injection, deteksi jawaban keluar peran |
+| `web/src/` | Frontend TypeScript vanilla (layar pagi, sidang, putusan, malam), di-bundle esbuild ke `web/public/app.js` |
 | `server/sesi.ts` | Sesi di memori dan tampilan sesi yang aman untuk client |
 | `data/kitab-hukum.json` | 10 pasal fiksi |
 | `data/perkara/` | 3 perkara tulisan tangan |
@@ -29,7 +30,8 @@ npm install
 npm test           # unit test penilaian dan data
 npm run validasi   # periksa semua perkara di data/
 npm run typecheck
-npm run dev        # server di http://localhost:8787
+npm run build:web  # bundle frontend (atau `npm run dev:web` untuk watch)
+npm run dev        # server + halaman game di http://localhost:8787
 ```
 
 Tanpa `ENRAI_API_KEY`, server memakai LLM tiruan yang menjawab dari kartu peran. Untuk memakai enrai, salin `.env.example` ke `.env`, isi `ENRAI_API_KEY`. `npm run dev` dan `npm start` membaca `.env` otomatis; di VPS bisa juga lewat env PM2. API key hanya dibaca server.
